@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WHU // BOARD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baumans&family=Archivo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#f2ece0; --ink:#191713; --red:#a6303f; --blue:#1c4e9c; --yellow:#eeb422; --green:#2e5339;
+    --line: rgba(25,23,19,0.16);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{ background:var(--cream); color:var(--ink); font-family:'Archivo',sans-serif; height:100%; overflow:hidden; }
+
+  .app{ width:100vw; height:100vh; padding:1.8vh 2vw; display:flex; flex-direction:column; gap:1.4vh; }
+
+  /* ============ AUTO-CYCLE PROGRESS BAR ============ */
+  .cycle-bar{ flex:0 0 auto; height:0.6vh; background:var(--line); overflow:hidden; }
+  .cycle-bar.hidden{ visibility:hidden; }
+  .cycle-bar-fill{ height:100%; width:0%; background:var(--red); }
+  .cycle-bar-fill.no-transition{ transition:none; }
+  .cycle-bar-fill:not(.no-transition){ transition:width 1s linear; }
+
+  /* ============ HEADER ============ */
+  header{ flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; border-bottom:0.45vh solid var(--ink); padding-bottom:1.3vh; gap:20px; }
+  .title-block{ display:flex; align-items:center; min-width:0; }
+  .mark{ position:relative; width:5.2vh; height:5.2vh; flex:none; margin-right:16px; }
+  .mark .circle{ position:absolute; width:64%; height:64%; border-radius:50%; background:var(--blue); top:0; left:0; }
+  .mark .square{ position:absolute; width:46%; height:46%; background:var(--red); bottom:0; right:0; }
+  .mark .triangle{ position:absolute; width:0; height:0; border-left:23% solid transparent; border-right:23% solid transparent; border-bottom:42% solid var(--yellow); top:11%; left:42%; }
+  .titles h1{ font-family:'Baumans', cursive; font-weight:400; font-size:3.3vh; line-height:1; letter-spacing:0.5px; white-space:nowrap; }
+  .titles .sub{ font-weight:800; font-size:1.3vh; letter-spacing:0.25vh; text-transform:uppercase; color:var(--red); margin-top:0.6vh; white-space:nowrap; }
+  .clock-block{ text-align:right; flex:none; }
+  .clock-block .time{ font-weight:900; font-size:2.7vh; letter-spacing:1px; font-variant-numeric: tabular-nums; white-space:nowrap; }
+  .clock-block .date{ font-weight:600; font-size:1.2vh; letter-spacing:1.5px; text-transform:uppercase; color:#5b564d; margin-top:0.4vh; white-space:nowrap; }
+
+  /* ============ TABS ============ */
+  .tabs{ flex:0 0 auto; display:flex; gap:1.2vh; }
+  .tab{
+    flex:1; display:flex; align-items:center; justify-content:center; gap:0.9vh;
+    border:0.3vh solid var(--ink); background:transparent; color:var(--ink);
+    font-family:'Archivo', sans-serif; font-weight:900; font-size:1.5vh; letter-spacing:0.15vh;
+    text-transform:uppercase; padding:1.1vh 0; cursor:pointer;
+  }
+  .tab .shp{ flex:none; }
+  .tab .shp.circle{ width:1.5vh; height:1.5vh; border-radius:50%; background:var(--blue); }
+  .tab .shp.triangle{ width:0; height:0; border-left:0.8vh solid transparent; border-right:0.8vh solid transparent; border-bottom:1.5vh solid var(--yellow); }
+  .tab .shp.square{ width:1.5vh; height:1.5vh; background:var(--red); }
+  .tab .shp.diamond{ width:1.15vh; height:1.15vh; background:var(--green); transform:rotate(45deg); }
+  .tab.active{ background:var(--ink); color:var(--cream); }
+  .tab.locked{ border-color:var(--yellow); border-width:0.35vh; }
+  .tab .lock-ico{ display:none; flex:none; width:1.3vh; height:1.3vh; background:var(--yellow); margin-left:0.6vh; }
+  .tab.locked .lock-ico{ display:inline-block; }
+  .tab.tab-live.is-live{ border-color:var(--red); }
+  .tab.tab-live.is-live.active{ background:var(--red); }
+  .tab .live-dot{ width:1.3vh; height:1.3vh; border-radius:50%; background:var(--red); flex:none; animation:lrpulse 1.4s ease-in-out infinite; }
+  .tab.tab-live.is-live.active .live-dot{ background:var(--cream); }
+
+  /* ============ LIVE MATCH VIEW ============ */
+  #view-live.active{ display:flex; flex-direction:column; gap:1.4vh; }
+  .live-header{
+    flex:0 0 auto; display:grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+    border:0.45vh solid var(--ink); background:var(--ink); color:var(--cream);
+  }
+  .live-header .lh-side{ padding:2vh 2vw; display:flex; flex-direction:column; justify-content:center; gap:0.6vh; min-width:0; }
+  .live-header .lh-side.away{ align-items:flex-end; text-align:right; }
+  .live-header .lh-side .lh-tag{ font-weight:800; font-size:1.3vh; letter-spacing:0.2vh; text-transform:uppercase; color:var(--yellow); }
+  .live-header .lh-side .lh-name{ font-weight:900; font-size:3.2vh; line-height:1.1; overflow-wrap:normal; word-break:normal; }
+  .live-header .lh-mid{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.8vh; padding:2vh 2.4vw; border-left:0.3vh solid rgba(242,236,224,0.25); border-right:0.3vh solid rgba(242,236,224,0.25); }
+  .live-header .lh-score{ font-weight:900; font-size:5vh; letter-spacing:0.2vh; font-variant-numeric:tabular-nums; }
+  .live-header .lh-badge{ display:flex; align-items:center; gap:0.7vh; background:var(--red); color:var(--cream); font-weight:800; font-size:1.2vh; letter-spacing:0.2vh; text-transform:uppercase; padding:0.4vh 1vh; }
+  .live-header .lh-badge .dot{ width:1vh; height:1vh; border-radius:50%; background:var(--cream); animation:lrpulse 1.4s ease-in-out infinite; }
+  .live-header .lh-meta{ font-weight:600; font-size:1.15vh; letter-spacing:0.1vh; color:#c9c2b4; text-align:center; white-space:nowrap; }
+
+  .live-body{ flex:1 1 auto; min-height:0; display:grid; grid-template-columns: 1fr 1.5fr 1fr; gap:1.6vw; }
+  .live-col{ display:flex; flex-direction:column; min-height:0; gap:1.1vh; }
+
+  .live-stats{ flex:1 1 auto; min-height:0; border:0.35vh solid var(--ink); padding:1.6vh 1.4vw; display:flex; flex-direction:column; justify-content:center; gap:1vh; overflow:auto; }
+  .live-stats .ls-row{ display:grid; grid-template-columns:44px 1fr 44px; align-items:center; gap:8px; padding:0.5vh 0; border-bottom:1px solid var(--line); }
+  .live-stats .ls-row:last-child{ border-bottom:none; }
+  .live-stats .ls-lbl{ text-align:center; font-size:1.25vh; font-weight:600; color:#3a3733; }
+  .live-stats .ls-val{ text-align:center; font-weight:800; font-size:1.3vh; }
+  .live-stats .ls-val.badge{ justify-self:center; border-radius:14px; padding:3px 10px; font-weight:900; color:var(--cream); }
+  .live-stats .ls-val.badge.home{ background:var(--red); }
+  .live-stats .ls-val.badge.away{ background:var(--blue); }
+  .live-stats .ls-empty{ text-align:center; font-size:1.3vh; color:#8a8478; font-style:italic; }
+
+  .form-h2h{ flex:0 0 auto; border:0.35vh solid var(--ink); padding:1.2vh 1.4vw; display:flex; flex-direction:column; gap:1vh; }
+  .form-h2h .fh-row{ display:flex; align-items:center; justify-content:space-between; gap:1vh; }
+  .form-h2h .fh-team{ font-weight:800; font-size:1.1vh; text-transform:uppercase; letter-spacing:0.08vh; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1 1 auto; min-width:0; }
+  .form-h2h .fh-dots{ display:flex; gap:0.4vh; flex:none; }
+  .form-h2h .fh-dot{ width:1.9vh; height:1.9vh; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:1vh; color:var(--cream); }
+  .form-h2h .fh-dot.w{ background:#2e7d32; }
+  .form-h2h .fh-dot.d{ background:#8a8478; }
+  .form-h2h .fh-dot.l{ background:var(--red); }
+  .form-h2h .fh-h2h{ border-top:1px solid var(--line); padding-top:0.8vh; text-align:center; font-weight:700; font-size:1.1vh; color:#3a3733; }
+  .form-h2h .fh-h2h b{ color:var(--ink); }
+  .form-h2h .fh-facts{ border-top:1px solid var(--line); padding-top:0.8vh; display:flex; flex-direction:column; gap:0.6vh; }
+  .form-h2h .fh-fact-item{ display:flex; gap:0.7vh; align-items:flex-start; font-size:1.05vh; font-weight:600; line-height:1.35; }
+  .form-h2h .fh-sq{ flex:none; width:0.9vh; height:0.9vh; background:var(--yellow); margin-top:0.3vh; }
+
+  .live-pitch-col{ min-width:0; }
+  .pitch-wrap{ flex:1 1 auto; min-height:0; border:0.35vh solid var(--ink); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:1vh; gap:0.6vh; }
+  .pitch-wrap svg{ width:100%; flex:1 1 auto; min-height:0; }
+  .pitch-empty{ font-size:1.4vh; font-weight:600; color:#8a8478; font-style:italic; text-align:center; padding:2vh; }
+  .pitch-subs{ flex:0 0 auto; width:100%; display:grid; grid-template-columns:1fr 1fr; gap:0.8vh 1vh; padding:0.4vh 0.8vw 0; border-top:1px solid var(--line); }
+  .pitch-subs-col{ display:flex; flex-wrap:wrap; gap:0.4vh 0.6vh; align-content:flex-start; }
+  .sub-chip{ font-size:1vh; font-weight:700; padding:0.3vh 0.7vh; border-radius:2px; background:rgba(25,23,19,0.06); white-space:nowrap; }
+  .sub-chip.home{ border-left:0.3vh solid var(--red); }
+  .sub-chip.away{ border-left:0.3vh solid var(--blue); }
+  .sub-empty{ font-size:0.95vh; font-weight:600; color:#8a8478; font-style:italic; }
+
+  .live-shotmap-col{ min-width:0; }
+  .shotmap-wrap{ flex:1 1 auto; min-height:0; border:0.35vh solid var(--ink); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:1vh; gap:0.6vh; }
+  .shotmap-wrap svg{ width:100%; flex:1 1 auto; min-height:0; }
+  .shotmap-empty{ font-size:1.3vh; font-weight:600; color:#8a8478; font-style:italic; text-align:center; padding:2vh; }
+  .shotmap-note{ flex:0 0 auto; font-size:0.95vh; font-weight:600; color:#8a8478; font-style:italic; text-align:center; padding:0 1vh; }
+
+
+  /* ============ SHARED LABEL ROW / LEGEND ============ */
+  .label-row{ flex:0 0 auto; display:flex; align-items:center; gap:10px; }
+  .label-row .chip{ width:1.6vh; height:1.6vh; flex:none; }
+  .label-row .chip.circle{ border-radius:50%; background:var(--blue); }
+  .label-row .chip.triangle{ width:0;height:0; border-left:0.8vh solid transparent; border-right:0.8vh solid transparent; border-bottom:1.5vh solid var(--yellow); }
+  .label-row .chip.square{ background:var(--red); }
+  .label-row h2{ font-weight:900; font-size:1.5vh; letter-spacing:0.2vh; text-transform:uppercase; white-space:nowrap; }
+  .label-row .rule{ flex:1; height:2px; background:var(--ink); }
+  .legend{ flex:0 0 auto; display:flex; gap:1.4vw; }
+  .legend .item{ display:flex; align-items:center; gap:0.6vh; font-weight:700; font-size:1.2vh; letter-spacing:0.05vh; text-transform:uppercase; white-space:nowrap; }
+  .legend .chip{ flex:none; }
+  .legend .chip.circle{ width:1.3vh; height:1.3vh; border-radius:50%; background:var(--blue); }
+  .legend .chip.triangle{ width:0; height:0; border-left:0.65vh solid transparent; border-right:0.65vh solid transparent; border-bottom:1.2vh solid var(--yellow); }
+  .legend .chip.square{ width:1.3vh; height:1.3vh; background:var(--red); }
+
+  /* ============ VIEW SWITCHING ============ */
+  .view{ display:none; flex:1 1 auto; min-height:0; }
+  .view.active{ display:flex; flex-direction:column; gap:1.3vh; }
+  #view-dashboard.active{ display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr); gap:1.6vw; }
+  // Dashboard view is a special case: it holds the fixtures ticker,
+  // which uses a CSS `animation: scroll ... infinite` — and browsers
+  // restart a CSS animation's timeline whenever its element passes
+  // through `display:none`. The base .view rule above would reset the
+  // ticker's scroll position every time you tab away and back, which is
+  // exactly the bug being fixed here. Keeping #view-dashboard always
+  // display:grid (never none) and hiding it via visibility/position
+  // instead means the animation timeline just keeps running underneath,
+  // so it's exactly where it should be whenever you come back to it.
+  #view-dashboard{ display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr); gap:1.6vw; flex:1 1 auto; min-height:0; }
+  #view-dashboard:not(.active){ visibility:hidden; position:absolute; inset:0; pointer-events:none; }
+
+  /* ============ DASHBOARD VIEW ============ */
+  #view-dashboard .col{ display:flex; flex-direction:column; min-height:0; gap:1.1vh; }
+  #view-dashboard .hero{ flex:0 0 auto; display:grid; grid-template-columns: minmax(0,1fr) 118px minmax(0,1fr); border:0.4vh solid var(--ink); }
+  #view-dashboard .hero .side{ min-width:0; padding:1.5vh 1.1vw; display:flex; flex-direction:column; justify-content:center; gap:0.5vh; }
+  #view-dashboard .hero .side.home{ background:var(--red); color:var(--cream); }
+  #view-dashboard .hero .side.away{ background:var(--blue); color:var(--cream); }
+  #view-dashboard .hero .side .tag{ font-weight:800; font-size:1.1vh; letter-spacing:0.2vh; opacity:0.85; text-transform:uppercase; }
+  #view-dashboard .hero .side .name{ font-weight:900; font-size:2vh; line-height:1.15; overflow-wrap:normal; word-break:normal; }
+  #view-dashboard .hero .mid{ background:var(--yellow); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.6vh; padding:0.9vh 0.5vh; border-left:0.4vh solid var(--ink); border-right:0.4vh solid var(--ink); min-width:0; }
+  #view-dashboard .hero .mid .comp{ font-weight:900; font-size:10px; line-height:1.2; text-align:center; text-transform:uppercase; background:var(--ink); color:var(--cream); padding:4px 6px; max-width:100%; overflow-wrap:normal; word-break:normal; white-space:normal; }
+  #view-dashboard .hero .mid .countdown{ display:flex; gap:6px; }
+  #view-dashboard .hero .mid .countdown div{ text-align:center; min-width:26px; }
+  #view-dashboard .hero .mid .countdown .n{ font-weight:900; font-size:1.9vh; line-height:1; font-variant-numeric:tabular-nums; }
+  #view-dashboard .hero .mid .countdown .l{ font-weight:700; font-size:8px; letter-spacing:0.3px; }
+  #view-dashboard .hero .mid .kickoff{ font-weight:800; font-size:10px; line-height:1.3; text-align:center; white-space:normal; }
+  #view-dashboard .hero .venue{ grid-column:1/-1; background:var(--ink); color:var(--cream); text-align:center; font-weight:700; font-size:1vh; letter-spacing:0.15vh; text-transform:uppercase; padding:0.7vh 1vh; word-break:break-word; }
+
+  #view-dashboard .ticker{ flex:0 0 auto; background:var(--ink); overflow:hidden; white-space:nowrap; padding:0.9vh 0; }
+  #view-dashboard .ticker-track{ display:inline-block; }
+  #view-dashboard .ticker-track span.txt{ display:inline-block; vertical-align:middle; color:var(--cream); font-weight:700; font-size:1.25vh; letter-spacing:0.05vh; text-transform:uppercase; }
+  #view-dashboard .ticker-track .chip{ display:inline-block; vertical-align:middle; margin:0 1.2vw; }
+  #view-dashboard .ticker-track .chip.circle{ width:0.85vh; height:0.85vh; border-radius:50%; background:var(--blue); }
+  #view-dashboard .ticker-track .chip.triangle{ width:0; height:0; border-left:0.5vh solid transparent; border-right:0.5vh solid transparent; border-bottom:0.9vh solid var(--yellow); }
+  #view-dashboard .ticker-track .chip.square{ width:0.85vh; height:0.85vh; background:var(--red); }
+
+  #view-dashboard .facts{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:1.1vh; }
+
+  #view-dashboard .lastresult{ flex:0 0 auto; border:0.35vh solid var(--ink); padding:1.3vh 1.3vw; display:flex; flex-direction:column; gap:0.9vh; }
+  #view-dashboard .lr-label{ font-weight:900; font-size:1vh; letter-spacing:0.15vh; text-transform:uppercase; color:var(--red); }
+  #view-dashboard .lr-label.live{ color:var(--ink); background:var(--yellow); display:inline-flex; align-items:center; gap:0.5vh; padding:0.2vh 0.6vh; }
+  #view-dashboard .lr-label.live .dot{ width:0.8vh; height:0.8vh; border-radius:50%; background:var(--ink); animation:lrpulse 1.4s ease-in-out infinite; }
+  @keyframes lrpulse{ 0%,100%{ opacity:1; } 50%{ opacity:0.25; } }
+  #view-dashboard .lr-score{ display:flex; align-items:center; justify-content:space-between; gap:0.8vh; }
+  #view-dashboard .lr-team{ font-weight:800; font-size:1.25vh; letter-spacing:0.05vh; text-transform:uppercase; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #view-dashboard .lr-team.away{ text-align:right; }
+  #view-dashboard .lr-fs{ font-weight:900; font-size:2.4vh; background:var(--ink); color:var(--cream); padding:0.3vh 1vh; flex:none; }
+  #view-dashboard .lr-scorers-grid{ display:grid; grid-template-columns: 1fr 1fr; gap:0 10px; margin-top:0.2vh; }
+  #view-dashboard .lr-scorer-col{ display:flex; flex-direction:column; gap:0.3vh; min-width:0; }
+  #view-dashboard .lr-scorer-col.away{ align-items:flex-end; text-align:right; }
+  #view-dashboard .lr-scorer-item{ font-size:1.02vh; line-height:1.35; }
+  #view-dashboard .lr-scorer-item .nm{ font-weight:800; color:var(--ink); }
+  #view-dashboard .lr-scorer-item .mth{ font-weight:500; color:#5b564d; font-style:italic; }
+  #view-dashboard .lr-statshead{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0.4vh 0 0.7vh; }
+  #view-dashboard .lr-mono{ width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:8px; color:var(--cream); flex:none; }
+  #view-dashboard .lr-mono.home{ background:var(--red); }
+  #view-dashboard .lr-mono.away{ background:var(--blue); }
+  #view-dashboard .lr-statstitle{ font-weight:900; font-size:0.95vh; letter-spacing:0.2vh; text-transform:uppercase; flex:none; }
+  #view-dashboard .lr-stats{ display:flex; flex-direction:column; }
+  #view-dashboard .lr-stat-row{ display:grid; grid-template-columns: 36px minmax(0,1fr) 36px; align-items:center; gap:6px; padding:0.4vh 0; border-bottom:1px solid var(--line); }
+  #view-dashboard .lr-stat-row:last-child{ border-bottom:none; }
+  #view-dashboard .lr-stat-row .lr-lbl{ min-width:0; text-align:center; font-size:1.05vh; font-weight:600; color:#3a3733; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #view-dashboard .lr-val{ min-width:0; text-align:center; font-weight:800; font-size:1.1vh; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #view-dashboard .lr-val.badge{ justify-self:center; border-radius:12px; padding:2px 8px; font-weight:900; color:var(--cream); }
+  #view-dashboard .lr-val.badge.home{ background:var(--red); }
+  #view-dashboard .lr-val.badge.away{ background:var(--blue); }
+
+  #view-dashboard .notes{ flex:1 1 auto; min-height:0; border:0.35vh solid var(--ink); padding:1.4vh 1.3vw; display:flex; flex-direction:column; justify-content:flex-start; gap:1.3vh; }
+  #view-dashboard .notes .note-item{ display:flex; gap:0.9vh; align-items:flex-start; font-size:1.55vh; font-weight:600; line-height:1.4; }
+  #view-dashboard .notes .note-item .sq{ flex:none; width:1.25vh; height:1.25vh; background:var(--yellow); margin-top:0.4vh; }
+
+  #view-dashboard .legend{ border:0.3vh solid var(--ink); padding:0.9vh 1.1vw; }
+
+  #view-dashboard .fx-wrap{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; border:0.35vh solid var(--ink); overflow-y:auto; overflow-x:hidden; }
+  #view-dashboard .fx-row{ flex:1 1 0; min-height:3vh; display:flex; align-items:center; gap:1vw; padding:0 1.2vw; border-bottom:1px solid var(--line); overflow:hidden; }
+  #view-dashboard .fx-row:last-child{ border-bottom:none; }
+  #view-dashboard .fx-row:nth-child(even){ background:rgba(25,23,19,0.035); }
+  #view-dashboard .fx-row.today{ background:var(--yellow); }
+  #view-dashboard .fx-row.divider{ flex:0 0 3.2vh; background:var(--ink); justify-content:flex-start; }
+  #view-dashboard .fx-row.divider span{ color:var(--cream); font-weight:900; font-size:1.1vh; letter-spacing:0.15vh; text-transform:uppercase; }
+  #view-dashboard .fx-chip{ flex:none; }
+  #view-dashboard .fx-chip.circle{ width:1.25vh; height:1.25vh; border-radius:50%; background:var(--blue); }
+  #view-dashboard .fx-chip.triangle{ width:0; height:0; border-left:0.65vh solid transparent; border-right:0.65vh solid transparent; border-bottom:1.2vh solid var(--yellow); }
+  #view-dashboard .fx-chip.square{ width:1.25vh; height:1.25vh; background:var(--red); }
+  #view-dashboard .fx-date{ flex:0 0 auto; font-weight:800; font-size:1.1vh; line-height:1.25; white-space:nowrap; }
+  #view-dashboard .fx-date .day{ display:block; font-size:1.25vh; }
+  #view-dashboard .fx-match{ min-width:0; flex:1 1 auto; font-weight:700; font-size:1.35vh; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #view-dashboard .fx-match .op{ font-weight:500; font-size:1vh; color:#5b564d; margin-left:0.6vh; text-transform:uppercase; }
+  #view-dashboard .fx-home-ico{ width:1.05em; height:1.05em; vertical-align:-0.18em; margin-left:0.5vh; fill:var(--ink); }
+  #view-dashboard .fx-comp{ flex:0 0 auto; font-weight:800; font-size:0.95vh; letter-spacing:0.05vh; text-transform:uppercase; text-align:right; white-space:nowrap; }
+  #view-dashboard .fx-derby{ background:var(--red); color:var(--cream); font-size:0.85vh; font-weight:900; letter-spacing:0.1vh; padding:0.15vh 0.6vh; margin-right:0.7vh; border-radius:2px; }
+
+  #view-dashboard .tb-wrap{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; border:0.35vh solid var(--ink); overflow:hidden; }
+  #view-dashboard .tb-head{ flex:0 0 2.9vh; display:grid; grid-template-columns: 0.7vh 2.4vh minmax(0,1fr) 3.3vh 3.3vh 3.3vh 3.3vh 4.1vh 4.5vh; align-items:center; background:var(--ink); color:var(--cream); font-weight:800; font-size:1vh; letter-spacing:0.08vh; text-transform:uppercase; }
+  #view-dashboard .tb-head div{ text-align:center; }
+  #view-dashboard .tb-head div:nth-child(3){ text-align:left; padding-left:1.2vh; }
+  #view-dashboard .tb-body{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+  #view-dashboard .tb-row{ flex:1 1 0; min-height:0; display:grid; grid-template-columns: 0.7vh 2.4vh minmax(0,1fr) 3.3vh 3.3vh 3.3vh 3.3vh 4.1vh 4.5vh; align-items:center; border-bottom:1px solid var(--line); font-weight:600; font-size:1.25vh; }
+  #view-dashboard .tb-row:last-child{ border-bottom:none; }
+  #view-dashboard .tb-row.whu{ background:var(--yellow); }
+  #view-dashboard .tb-row div{ text-align:center; overflow:hidden; }
+  #view-dashboard .tb-row div:nth-child(3){ text-align:left; padding-left:1.2vh; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #view-dashboard .tb-row.whu div:nth-child(3)::after{ content:" \2605"; }
+  #view-dashboard .tb-note{ flex:0 0 auto; display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.6vh 1.4vw; font-size:0.95vh; font-weight:600; color:#5b564d; padding-top:0.4vh; }
+  #view-dashboard .tb-legend{ display:flex; gap:1.2vw; flex-wrap:wrap; }
+  #view-dashboard .tb-legend .li{ display:flex; align-items:center; gap:0.5vh; text-transform:uppercase; letter-spacing:0.08vh; font-weight:800; font-size:0.9vh; white-space:nowrap; }
+  #view-dashboard .tb-legend .sw{ width:1.1vh; height:1.1vh; flex:none; display:inline-block; }
+
+  .zone-auto{ background:var(--red); }
+  .zone-playoff{ background:var(--yellow); }
+  .zone-relegation{ background:var(--ink); }
+  .zone-none{ background:transparent; }
+  .tb-pos{ font-weight:800; text-align:center; color:#5b564d; }
+  .tb-row.whu .tb-pos{ color:var(--ink); }
+
+  /* ============ FIXTURES VIEW (full width, larger) ============ */
+  #view-fixtures .fx-wrap{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; border:0.4vh solid var(--ink); overflow-y:auto; overflow-x:hidden; }
+  #view-fixtures .fx-row{ flex:0 0 4.4vh; display:flex; align-items:center; gap:2vw; padding:0 2vw; border-bottom:1px solid var(--line); overflow:hidden; }
+  #view-fixtures .fx-row:last-child{ border-bottom:none; }
+  #view-fixtures .fx-row:nth-child(even){ background:rgba(25,23,19,0.035); }
+  #view-fixtures .fx-row.today{ background:var(--yellow); }
+  #view-fixtures .fx-row.divider{ flex:0 0 4vh; background:var(--ink); justify-content:flex-start; }
+  #view-fixtures .fx-row.divider span{ color:var(--cream); font-weight:900; font-size:1.4vh; letter-spacing:0.2vh; text-transform:uppercase; }
+  #view-fixtures .fx-chip{ flex:none; }
+  #view-fixtures .fx-chip.circle{ width:1.8vh; height:1.8vh; border-radius:50%; background:var(--blue); }
+  #view-fixtures .fx-chip.triangle{ width:0; height:0; border-left:0.95vh solid transparent; border-right:0.95vh solid transparent; border-bottom:1.7vh solid var(--yellow); }
+  #view-fixtures .fx-chip.square{ width:1.8vh; height:1.8vh; background:var(--red); }
+  #view-fixtures .fx-date{ flex:0 0 11.5vh; font-weight:800; font-size:1.4vh; line-height:1.3; white-space:nowrap; }
+  #view-fixtures .fx-date .day{ display:block; font-size:1.7vh; }
+  #view-fixtures .fx-match{ min-width:0; flex:1 1 auto; font-weight:700; font-size:1.9vh; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #view-fixtures .fx-match .op{ font-weight:500; font-size:1.25vh; color:#5b564d; margin-left:1vh; text-transform:uppercase; }
+  #view-fixtures .fx-home-ico{ width:1em; height:1em; vertical-align:-0.15em; margin-left:0.7vh; fill:var(--ink); }
+  #view-fixtures .fx-comp{ flex:0 0 auto; font-weight:800; font-size:1.2vh; letter-spacing:0.08vh; text-transform:uppercase; text-align:right; white-space:nowrap; }
+  #view-fixtures .fx-derby{ background:var(--red); color:var(--cream); font-size:1.05vh; font-weight:900; letter-spacing:0.12vh; padding:0.2vh 0.8vh; margin-right:1vh; border-radius:2px; }
+
+  /* ============ TABLE VIEW (full width, larger) ============ */
+  #view-table .tb-wrap{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; border:0.4vh solid var(--ink); overflow:hidden; }
+  #view-table .tb-head{ flex:0 0 4.2vh; display:grid; grid-template-columns: 1vh 3.6vh minmax(0,1fr) 5.4vh 5.4vh 5.4vh 5.4vh 6.8vh 7.2vh; align-items:center; background:var(--ink); color:var(--cream); font-weight:800; font-size:1.3vh; letter-spacing:0.1vh; text-transform:uppercase; }
+  #view-table .tb-head div{ text-align:center; }
+  #view-table .tb-head div:nth-child(3){ text-align:left; padding-left:1.8vh; }
+  #view-table .tb-body{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+  #view-table .tb-row{ flex:1 1 0; min-height:0; display:grid; grid-template-columns: 1vh 3.6vh minmax(0,1fr) 5.4vh 5.4vh 5.4vh 5.4vh 6.8vh 7.2vh; align-items:center; border-bottom:1px solid var(--line); font-weight:600; font-size:1.9vh; }
+  #view-table .tb-row:last-child{ border-bottom:none; }
+  #view-table .tb-row.whu{ background:var(--yellow); }
+  #view-table .tb-row div{ text-align:center; overflow:hidden; }
+  #view-table .tb-row div:nth-child(3){ text-align:left; padding-left:1.8vh; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #view-table .tb-row.whu div:nth-child(3)::after{ content:" \2605"; }
+  #view-table .tb-note{ flex:0 0 auto; display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.8vh 2vw; font-size:1.2vh; font-weight:600; color:#5b564d; padding-top:0.4vh; }
+  #view-table .tb-legend{ display:flex; gap:2vw; flex-wrap:wrap; }
+  #view-table .tb-legend .li{ display:flex; align-items:center; gap:0.7vh; text-transform:uppercase; letter-spacing:0.1vh; font-weight:800; font-size:1.15vh; white-space:nowrap; }
+  #view-table .tb-legend .sw{ width:1.4vh; height:1.4vh; flex:none; display:inline-block; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="cycle-bar" id="cycleBar"><div class="cycle-bar-fill" id="cycleBarFill"></div></div>
+
+  <header>
+    <div class="title-block">
+      <div class="mark"><div class="circle"></div><div class="triangle"></div><div class="square"></div></div>
+      <div class="titles">
+        <h1>WEST HAM UNITED</h1>
+        <div class="sub">Sky Bet Championship · 2026/27</div>
+      </div>
+    </div>
+    <div class="clock-block">
+      <div class="time" id="clockTime">--:--:--</div>
+      <div class="date" id="clockDate">LOADING</div>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab" data-view="dashboard"><span class="shp circle"></span>Overview<span class="lock-ico"></span></button>
+    <button class="tab" data-view="fixtures"><span class="shp triangle"></span>Fixtures<span class="lock-ico"></span></button>
+    <button class="tab" data-view="table"><span class="shp square"></span>Table<span class="lock-ico"></span></button>
+    <button class="tab tab-live" data-view="live" id="liveTabBtn"><span class="shp diamond"></span><span class="live-dot" id="liveTabDot" style="display:none;"></span><span id="liveTabLabel">Previous Game</span><span class="lock-ico"></span></button>
+  </nav>
+
+  <!-- ================= DASHBOARD VIEW ================= -->
+  <div class="view" id="view-dashboard">
+    <div class="col">
+      <div class="label-row"><div class="chip circle"></div><h2>Next Up</h2><div class="rule"></div></div>
+      <div class="hero" id="heroCard"></div>
+      <div class="ticker"><div class="ticker-track" id="tickerTrack"></div></div>
+      <div class="facts">
+        <div class="lastresult" id="lastResultCard"></div>
+        <div class="notes" id="notesCard"></div>
+      </div>
+      <div class="legend">
+        <div class="item"><div class="chip square"></div> Championship</div>
+        <div class="item"><div class="chip triangle"></div> Cup</div>
+        <div class="item"><div class="chip circle"></div> Friendly</div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="label-row"><div class="chip triangle"></div><h2>Fixtures</h2><div class="rule"></div></div>
+      <div class="fx-wrap" id="fxWrapMini"></div>
+    </div>
+    <div class="col">
+      <div class="label-row"><div class="chip square"></div><h2>Championship Table</h2><div class="rule"></div></div>
+      <div class="tb-wrap">
+        <div class="tb-head"><div></div><div>#</div><div>Club</div><div>P</div><div>W</div><div>D</div><div>L</div><div>GD</div><div>Pts</div></div>
+        <div class="tb-body" id="tableBodyMini"></div>
+      </div>
+      <div class="tb-note">
+        <div class="tb-legend">
+          <div class="li"><span class="sw" style="background:var(--red)"></span> Auto-promotion</div>
+          <div class="li"><span class="sw" style="background:var(--yellow)"></span> Play-offs</div>
+          <div class="li"><span class="sw" style="background:var(--ink)"></span> Relegation</div>
+        </div>
+        <div>Standings update automatically once live</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= FIXTURES VIEW ================= -->
+  <div class="view" id="view-fixtures">
+    <div class="label-row"><div class="chip triangle"></div><h2>All Fixtures</h2><div class="rule"></div>
+      <div class="legend">
+        <div class="item"><div class="chip square"></div> Championship</div>
+        <div class="item"><div class="chip triangle"></div> Cup</div>
+        <div class="item"><div class="chip circle"></div> Friendly</div>
+      </div>
+    </div>
+    <div class="fx-wrap" id="fxWrapFull"></div>
+  </div>
+
+  <!-- ================= TABLE VIEW ================= -->
+  <div class="view" id="view-table">
+    <div class="label-row"><div class="chip square"></div><h2>Championship Table</h2><div class="rule"></div></div>
+    <div class="tb-wrap">
+      <div class="tb-head"><div></div><div>#</div><div>Club</div><div>P</div><div>W</div><div>D</div><div>L</div><div>GD</div><div>Pts</div></div>
+      <div class="tb-body" id="tableBodyFull"></div>
+    </div>
+    <div class="tb-note">
+      <div class="tb-legend">
+        <div class="li"><span class="sw" style="background:var(--red)"></span> Auto-promotion</div>
+        <div class="li"><span class="sw" style="background:var(--yellow)"></span> Play-offs</div>
+        <div class="li"><span class="sw" style="background:var(--ink)"></span> Relegation</div>
+      </div>
+      <div>Standings update automatically once live</div>
+    </div>
+  </div>
+  <!-- ================= LIVE MATCH VIEW ================= -->
+  <div class="view" id="view-live">
+    <div class="live-header" id="liveHeaderCard"></div>
+    <div class="live-body">
+      <div class="live-col">
+        <div class="label-row"><div class="chip square"></div><h2>Team Stats</h2><div class="rule"></div></div>
+        <div class="live-stats" id="liveStatsCard"></div>
+        <div class="form-h2h" id="formH2hCard"></div>
+      </div>
+      <div class="live-col live-pitch-col">
+        <div class="label-row"><div class="chip circle"></div><h2>Line-ups</h2><div class="rule"></div></div>
+        <div class="pitch-wrap" id="pitchWrap"></div>
+      </div>
+      <div class="live-col live-shotmap-col">
+        <div class="label-row"><div class="chip triangle"></div><h2>Shot Map</h2><div class="rule"></div></div>
+        <div class="shotmap-wrap" id="shotMapWrap"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ---- AUTO-REFRESH (keeps whichever tab you're on, see below) ----
+setTimeout(() => location.reload(), 5 * 60 * 1000);
+
+// ---- LIVE DATA CONFIG ----
+// Paste your deployed Cloudflare Worker URL here (see worker.js).
+// Until you do, the board runs fine on the manual data below.
+const WORKER_URL = "https://west-ham-board.squashytaylor.workers.dev";
+
+const CLUB = "West Ham United";
+// BSD's own is_local_derby flag exists, but only for a fixture we've
+// fetched full detail for (today's match) — not the whole fixture list,
+// which comes from football-data.org and doesn't carry that field. A
+// maintained rivals list is the only way to flag derbies across every
+// fixture, not just today's. Edit this list if West Ham's rivalries
+// change or a name doesn't match how football-data.org spells a club.
+const RIVAL_CLUBS = ["Millwall", "Tottenham Hotspur", "Chelsea", "Leyton Orient", "Charlton Athletic"];
+function isDerbyOpponent(oppName){
+  return RIVAL_CLUBS.some(name => (oppName || "").includes(name));
+}
+
+// Facts card: computed from live data rather than hand-written, so it
+// never goes stale. Framed around the UPCOMING fixture (the same match
+// the hero card is counting down to) rather than the last result — each
+// generator is defensive (wrapped so one failing calculation can't break
+// the others) and only pushes a fact when it's genuinely derivable from
+// what's loaded. Zone thresholds (auto/play-off/relegation) reuse the
+// same boundaries as zoneClass() below, so this never contradicts the
+// table's own colour-coding.
+function computeMatchFacts(nextFixture){
+  const facts = [];
+  const ordinal = n => { const s=["th","st","nd","rd"], v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); };
+  const played = () => fixtures.filter(f => f.status==='FINISHED' && f.whuScore!=null && f.oppScore!=null && f.type!=='friendly');
+
+  // Season opener — genuinely derivable and self-limiting: only true
+  // before a single competitive fixture has been played, so this
+  // naturally stops firing the moment the season actually starts.
+  try {
+    const anyCompetitivePlayed = fixtures.some(f => f.status==='FINISHED' && f.type!=='friendly');
+    if(!anyCompetitivePlayed && nextFixture){
+      facts.push(`This is West Ham's first competitive fixture of the 2026/27 season.`);
+    }
+  } catch(e){}
+
+  // Opponent's current league position, if this is a league fixture and
+  // they're findable in the table (won't be for cup-only opponents from
+  // lower/other divisions).
+  try {
+    if(nextFixture && nextFixture.opp){
+      const idx = standings.findIndex(s => s.name === nextFixture.opp || s.name.includes(nextFixture.opp) || nextFixture.opp.includes(s.name));
+      const row = idx >= 0 ? standings[idx] : null;
+      if(row && row.p > 0){
+        facts.push(`${nextFixture.opp} currently sit ${ordinal(idx+1)} on ${row.pts} point${row.pts===1?'':'s'}.`);
+      }
+    }
+  } catch(e){}
+
+  // Head-to-head vs this specific opponent, when the Worker has it
+  // attached (only populated for today's fixture, so this mostly fires
+  // right on matchday itself).
+  try {
+    const h = nextFixture && nextFixture.headToHead;
+    if(h && h.totalMatches){
+      const oppName = nextFixture.opp;
+      const [whuW, oppW] = nextFixture.home ? [h.homeWins, h.awayWins] : [h.awayWins, h.homeWins];
+      facts.push(`Last ${h.totalMatches} meetings with ${oppName}: ${CLUB} ${whuW ?? 0}W, ${h.draws ?? 0}D, ${oppName} ${oppW ?? 0}W.`);
+    }
+  } catch(e){}
+
+  // Own league position + points
+  try {
+    const idx = standings.findIndex(s => s.name.includes('West Ham'));
+    const row = idx >= 0 ? standings[idx] : null;
+    if(row && row.p > 0){
+      facts.push(`${CLUB} go into it ${ordinal(idx+1)} in the Championship on ${row.pts} point${row.pts===1?'':'s'}.`);
+    }
+  } catch(e){}
+
+  // Recent form — last up to 5 competitive results
+  try {
+    const recent = played().sort((a,b)=> new Date(b.date)-new Date(a.date)).slice(0,5).reverse();
+    if(recent.length){
+      const formStr = recent.map(f => f.whuScore>f.oppScore ? 'W' : (f.whuScore<f.oppScore ? 'L' : 'D')).join('');
+      const w = recent.filter(f=>f.whuScore>f.oppScore).length;
+      const d = recent.filter(f=>f.whuScore===f.oppScore).length;
+      const l = recent.filter(f=>f.whuScore<f.oppScore).length;
+      facts.push(`Form in the last ${recent.length}: ${w}W ${d}D ${l}L (${formStr}).`);
+    }
+  } catch(e){}
+
+  // Season goal tally
+  try {
+    const p = played();
+    if(p.length){
+      const gf = p.reduce((s,f)=>s+f.whuScore,0), ga = p.reduce((s,f)=>s+f.oppScore,0);
+      facts.push(`${gf} scored, ${ga} conceded in ${p.length} competitive game${p.length===1?'':'s'} so far.`);
+    }
+  } catch(e){}
+
+  // Next cup tie — skipped if the upcoming fixture IS a cup tie already,
+  // since the hero card already shows that.
+  try {
+    if(!nextFixture || nextFixture.type !== 'cup'){
+      const nextCup = fixtures
+        .filter(f => f.type==='cup' && f.status==='SCHEDULED')
+        .sort((a,b)=> new Date(a.date)-new Date(b.date))[0];
+      if(nextCup){
+        facts.push(`Next up in the cups: ${nextCup.comp} ${nextCup.home ? 'vs' : 'at'} ${nextCup.opp} on ${fmtDayShort(new Date(nextCup.date))}.`);
+      }
+    }
+  } catch(e){}
+
+  // Distance to the play-off places / current zone
+  try {
+    const idx = standings.findIndex(s => s.name.includes('West Ham'));
+    const row = idx >= 0 ? standings[idx] : null;
+    if(row && row.p > 0){
+      if(idx < 2){
+        facts.push(`Currently sitting in an automatic promotion position.`);
+      } else if(idx < 8){
+        facts.push(`Currently sitting in a play-off position.`);
+      } else {
+        const gap = standings[7].pts - row.pts;
+        if(gap > 0) facts.push(`${gap} point${gap===1?'':'s'} off the play-off places.`);
+      }
+    }
+  } catch(e){}
+
+  return facts.slice(0, 4); // cap so the card doesn't overflow
+}
+
+// Shown until live data loads (or if the Worker/API is ever unreachable).
+const FALLBACK_CLUBS = [
+  "Birmingham City","Blackburn Rovers","Bolton Wanderers","Bristol City","Burnley","Cardiff City",
+  "Charlton Athletic","Derby County","Lincoln City","Middlesbrough","Millwall","Norwich City",
+  "Portsmouth","Preston North End","Queens Park Rangers","Sheffield United","Southampton","Stoke City",
+  "Swansea City","Watford","West Bromwich Albion","West Ham United","Wolverhampton Wanderers","Wrexham"
+].sort();
+const FALLBACK_STANDINGS = FALLBACK_CLUBS.map(name => ({
+  name, p:0, w:0, d:0, l:0, gd:0, pts: name === "Southampton" ? -4 : 0
+}));
+
+let fixtures = [];
+let previousSeasonFinal = null; // fallback "last result" for the gap between seasons — see computeLastResult()
+let standings = FALLBACK_STANDINGS;
+
+// Looks across every game — friendlies, cups, and Championship matches
+// alike — and returns whichever finished most recently. Everything here
+// comes from the Worker (football-data.org for league, Wikipedia for
+// cups/friendlies and scorers, API-Football for stats/lineups/live) —
+// nothing in this file is hand-entered, so a match with no scorer data
+// just means none of those sources had it yet, not a gap to fill in here.
+function computeLastResult(list, fallbackMatch){
+  const live = list.find(f => f.status === 'IN_PLAY' || f.status === 'PAUSED');
+  const finished = list
+    .filter(f => f.status === 'FINISHED' && f.whuScore != null)
+    .sort((a,b)=> new Date(b.date) - new Date(a.date));
+
+  // fallbackMatch covers the gap between seasons: before West Ham have
+  // played any fixture in the new season, there's nothing FINISHED in
+  // `list` yet, even though there IS a real last result (last season's
+  // final match). It's passed in already mapWorkerMatch()'d, kept
+  // deliberately OUT of the main `fixtures` array so it never shows up
+  // in the ticker or Fixtures tab (which sort oldest-first and would
+  // otherwise stick a months-old result at the very top of the list).
+  const m = live || finished[0] || fallbackMatch;
+  if(!m){
+    return { label:"Last Result", home:CLUB, away:"—", homeScore:0, awayScore:0, homeScorers:[], awayScorers:[], stats:null, isLive:false, lineups:null, form:null, headToHead:null, incidents:null, weather:null, funFacts:[], isDerby:false };
+  }
+
+  return {
+    label: live ? `LIVE · ${m.comp}` : `Last Result · ${m.comp}`,
+    isLive: !!live,
+    type: m.type,
+    comp: m.comp,
+    venue: m.venue || "",
+    elapsed: m.elapsed ?? null,
+    home: m.home ? CLUB : m.opp,
+    away: m.home ? m.opp : CLUB,
+    homeScore: m.home ? m.whuScore : m.oppScore,
+    awayScore: m.home ? m.oppScore : m.whuScore,
+    homeScorers: m.home ? (m.whuScorers || []) : (m.oppScorers || []),
+    awayScorers: m.home ? (m.oppScorers || []) : (m.whuScorers || []),
+    // Stats come from the Worker's API-Football pass when configured —
+    // may be null/absent if that key isn't set up, or briefly during a
+    // live match before the first stats snapshot lands.
+    stats: m.stats || null,
+    // Lineups: same source, same caveat — only appears 20-40min before
+    // kickoff and isn't guaranteed for every competition. The Worker's
+    // lineups.home/away already follow the actual fixture home/away
+    // convention, same as homeScore/awayScore above — no swap needed here.
+    lineups: m.lineups || null,
+    // Form/H2H: same home/away convention as lineups, no swap needed.
+    form: m.form || null,
+    headToHead: m.headToHead || null,
+    incidents: m.incidents || null,
+    weather: m.weather || null,
+    funFacts: m.funFacts || [],
+    isDerby: !!m.isDerby
+  };
+}
+
+// Turns one of the Worker's raw match objects into the shape the rest of
+// this file works with. Shared by the live fetch below and by the
+// synchronous cache-seed at startup, so both paths stay identical.
+// The API's raw order isn't guaranteed alphabetical or otherwise stable —
+// confirmed it can come back in a fairly arbitrary order when every team is
+// still on 0 points pre-season. Sort properly so the position numbers mean
+// something: points, then goal difference, then name as a final tiebreak.
+function sortStandings(list){
+  return [...list].sort((a,b)=> (b.pts - a.pts) || (b.gd - a.gd) || a.name.localeCompare(b.name));
+}
+
+function mapWorkerMatch(m){
+  const isHome = (m.home || "").includes("West Ham");
+  const comp = m.competition || "Championship";
+  const isCup = /cup/i.test(comp);
+  const isFriendly = /friendly/i.test(comp);
+  return {
+    date: m.date,
+    opp: isHome ? m.away : m.home,
+    venue: m.venue || "",
+    home: isHome,
+    comp: comp,
+    type: isCup ? "cup" : (isFriendly ? "friendly" : "champ"),
+    status: m.status,
+    whuScore: isHome ? m.homeScore : m.awayScore,
+    oppScore: isHome ? m.awayScore : m.homeScore,
+    // Scorers come from the Worker's Wikipedia pass — may be empty/absent
+    // for matches it couldn't confidently parse; computeLastResult()
+    // already handles that gracefully.
+    whuScorers: isHome ? m.homeScorers : m.awayScorers,
+    oppScorers: isHome ? m.awayScorers : m.homeScorers,
+    stats: m.stats || null,
+    lineups: m.lineups || null,
+    form: m.form || null,
+    headToHead: m.headToHead || null,
+    incidents: m.incidents || null,
+    weather: m.weather || null,
+    funFacts: m.funFacts || [],
+    isDerby: !!m.isDerby,
+    elapsed: m.elapsed ?? null
+  };
+}
+
+// Seed from whatever was cached on the last successful load, so the very
+// first paint (before the fetch below resolves) shows real data instead
+// of a blank board. Gets overwritten the moment fresh data arrives.
+(function seedFromCache(){
+  try{
+    const cached = localStorage.getItem('whuLiveCache');
+    if(!cached) return;
+    const data = JSON.parse(cached);
+    if(Array.isArray(data.standings) && data.standings.length) standings = sortStandings(data.standings);
+    fixtures = (data.matches || []).map(mapWorkerMatch).sort((a,b)=> new Date(a.date) - new Date(b.date));
+    if(data.previousSeasonFinal) previousSeasonFinal = mapWorkerMatch(data.previousSeasonFinal);
+  }catch(e){ /* no valid cache yet — fine, fixtures/standings stay at their defaults */ }
+})();
+
+async function loadLiveData(){
+  if(!WORKER_URL || WORKER_URL.includes("YOUR-WORKER-NAME")) return; // not configured yet
+  try{
+    const res = await fetch(WORKER_URL, { cache:"no-store" });
+    if(!res.ok) throw new Error('bad status ' + res.status);
+    const data = await res.json();
+    applyLiveData(data);
+    localStorage.setItem('whuLiveCache', JSON.stringify(data));
+  }catch(err){
+    const cached = localStorage.getItem('whuLiveCache');
+    if(cached){
+      try{ applyLiveData(JSON.parse(cached)); }catch(e){ /* corrupt cache, ignore */ }
+    }
+  }
+}
+
+function applyLiveData(data){
+  if(Array.isArray(data.standings) && data.standings.length){
+    standings = sortStandings(data.standings);
+  }
+  fixtures = (data.matches || []).map(mapWorkerMatch).sort((a,b)=> new Date(a.date) - new Date(b.date));
+  if(data.previousSeasonFinal) previousSeasonFinal = mapWorkerMatch(data.previousSeasonFinal);
+  renderAll();
+}
+
+// ---- LIVE-HOLD STATE (persisted across the 5-minute self-reload) ----
+// The whole page reloads itself every 5 minutes (see the bottom of this
+// script), which wipes any in-memory JS state — so "match just finished,
+// hold here for 2 hours" has to live in localStorage, not a variable.
+// whuMatchEndedAt is only stamped at the actual live->not-live
+// transition; once set it's left alone until the 2-hour window expires
+// naturally, otherwise every 5-minute reload while not-live would keep
+// pushing the timestamp forward and the hold would never end.
+const LIVE_HOLD_MS = 2 * 60 * 60 * 1000;
+function updateLiveHoldState(isLive){
+  const wasLive = localStorage.getItem('whuWasLive') === '1';
+  if(isLive){
+    localStorage.setItem('whuWasLive', '1');
+    localStorage.removeItem('whuMatchEndedAt');
+  } else if(wasLive){
+    localStorage.setItem('whuWasLive', '0');
+    localStorage.setItem('whuMatchEndedAt', String(Date.now()));
+  }
+  window.__whuIsLive = isLive;
+}
+function isInLiveHoldWindow(){
+  if(window.__whuIsLive) return true;
+  const endedAt = Number(localStorage.getItem('whuMatchEndedAt') || 0);
+  return endedAt > 0 && (Date.now() - endedAt) < LIVE_HOLD_MS;
+}
+
+// ---- TAB SWITCHING ----
+const VIEWS = ["dashboard","fixtures","table","live"];
+let cycleStartTime = Date.now();
+// Locking a tab (double-click) persists across the 5-minute self-reload,
+// same reasoning as the live-hold state above — this needs to survive
+// that reload, not just live in a variable.
+let lockedView = localStorage.getItem('whuLockedView') || null;
+function setLock(v){
+  lockedView = v;
+  if(v) localStorage.setItem('whuLockedView', v);
+  else localStorage.removeItem('whuLockedView');
+  document.querySelectorAll('.tab').forEach(btn=>{
+    btn.classList.toggle('locked', btn.dataset.view === lockedView);
+  });
+}
+function resetCycleBar(){
+  const fill = document.getElementById('cycleBarFill');
+  if(!fill) return;
+  fill.classList.add('no-transition');
+  fill.style.width = '0%';
+  void fill.offsetWidth; // force reflow so the reset itself doesn't animate
+  fill.classList.remove('no-transition');
+}
+function setView(v){
+  VIEWS.forEach(name=>{
+    document.getElementById('view-'+name).classList.toggle('active', name===v);
+  });
+  document.querySelectorAll('.tab').forEach(btn=>{
+    btn.classList.toggle('active', btn.dataset.view === v);
+  });
+  localStorage.setItem('whuView', v);
+  // Any tab change — manual click, arrow key, or the auto-cycle itself —
+  // restarts the 2-minute countdown for whatever tab is now showing.
+  cycleStartTime = Date.now();
+  resetCycleBar();
+}
+document.querySelectorAll('.tab').forEach(btn=>{
+  btn.addEventListener('click', ()=> {
+    // A plain single click always releases any existing lock (unless
+    // it's a click on the tab that's already locked) — clicking a
+    // different tab is a clear signal the person wants to look at it,
+    // and leaving the old lock in place would just snap the view back
+    // on the next auto-cycle tick, which would be confusing.
+    if(lockedView && btn.dataset.view !== lockedView) setLock(null);
+    setView(btn.dataset.view);
+  });
+  btn.addEventListener('dblclick', ()=> {
+    if(lockedView === btn.dataset.view) setLock(null); // double-click an already-locked tab to unlock it
+    else { setLock(btn.dataset.view); setView(btn.dataset.view); }
+  });
+});
+document.addEventListener('keydown', e=>{
+  const i = VIEWS.indexOf(localStorage.getItem('whuView') || 'dashboard');
+  if(e.key === 'ArrowRight') setView(VIEWS[(i+1) % VIEWS.length]);
+  if(e.key === 'ArrowLeft') setView(VIEWS[(i-1+VIEWS.length) % VIEWS.length]);
+});
+setView(localStorage.getItem('whuView') || 'dashboard');
+setLock(lockedView); // restore the locked-tab visual indicator after a reload
+
+// ---- AUTO-CYCLE ENGINE ----
+// Advances through the tabs every 2 minutes. A locked tab (double-click)
+// takes top priority and is never moved away from automatically — not
+// even by the live-hold behaviour below. Otherwise, while a match is
+// live, or within 2 hours of one finishing, this holds on the Live tab
+// instead — see isInLiveHoldWindow() above. Ticks every second: cheap,
+// and keeps the progress bar smooth without needing a separate
+// animation loop.
+const AUTO_CYCLE_MS = 2 * 60 * 1000;
+function cycleTick(){
+  const bar = document.getElementById('cycleBar');
+  const fill = document.getElementById('cycleBarFill');
+
+  if(lockedView){
+    bar.classList.add('hidden');
+    const current = localStorage.getItem('whuView') || 'dashboard';
+    if(current !== lockedView) setView(lockedView);
+    return;
+  }
+
+  if(isInLiveHoldWindow()){
+    bar.classList.add('hidden');
+    const current = localStorage.getItem('whuView') || 'dashboard';
+    if(current !== 'live') setView('live'); // force it, same as renderAll does on the live->live path
+    return;
+  }
+  bar.classList.remove('hidden');
+  const elapsed = Date.now() - cycleStartTime;
+  fill.style.width = Math.min(100, (elapsed / AUTO_CYCLE_MS) * 100) + '%';
+  if(elapsed >= AUTO_CYCLE_MS){
+    const i = VIEWS.indexOf(localStorage.getItem('whuView') || 'dashboard');
+    setView(VIEWS[(i + 1) % VIEWS.length]);
+  }
+}
+setInterval(cycleTick, 1000);
+
+// ---- SHARED HELPERS ----
+const shapeFor = t => t==='champ' ? 'square' : (t==='cup' ? 'triangle' : 'circle');
+// BSD's wind_speed unit isn't confirmed anywhere in their docs, so this
+// deliberately doesn't assert km/h or m/s — shows the raw figure plainly
+// rather than risk labelling it with the wrong unit.
+function weatherText(w){
+  const parts = [];
+  if(w.forecast) parts.push('Forecast');
+  if(w.temperatureC != null) parts.push(`${Math.round(w.temperatureC)}°C`);
+  if(w.windSpeed != null) parts.push(`Wind ${w.windSpeed}`);
+  return parts.join(' · ');
+}
+function fmtDayShort(d){ return d.toLocaleDateString('en-GB',{ weekday:'short', day:'2-digit', month:'short'}); }
+function fmtTime(d){ return d.toLocaleTimeString('en-GB',{ hour:'2-digit', minute:'2-digit'}); }
+
+function tickClock(){
+  const now = new Date();
+  document.getElementById('clockTime').textContent = now.toLocaleTimeString('en-GB');
+  document.getElementById('clockDate').textContent = now.toLocaleDateString('en-GB',{ weekday:'long', day:'numeric', month:'long', year:'numeric'}).toUpperCase();
+}
+tickClock(); setInterval(tickClock, 1000);
+
+// ---- FIXTURE TICKER (scrolling marquee) ----
+// Deliberately NOT a CSS animation. CSS keyframe animations lose their
+// running position when their element (or an ancestor) goes
+// display:none — which is exactly how tabs are hidden here — so a
+// CSS-driven marquee would restart from the beginning every time you
+// switched away and back. Instead this computes the scroll position
+// directly from real elapsed time against a fixed epoch set once at
+// page load, so switching tabs (or the ticker being invisible for any
+// other reason) never resets or even affects it — it just keeps
+// computing the correct position for "now" whenever it's next painted.
+const TICKER_PX_PER_SECOND = 45;
+const tickerEpoch = Date.now();
+function tickTicker(){
+  const container = document.querySelector('#view-dashboard .ticker');
+  const track = document.getElementById('tickerTrack');
+  if(!container || !track) return;
+  const containerWidth = container.clientWidth;
+  const contentWidth = track.scrollWidth;
+  if(!containerWidth || !contentWidth) return; // not laid out yet (e.g. tab currently hidden) — harmless, next visible tick will be correct
+  const totalDistance = containerWidth + contentWidth;
+  const elapsedSeconds = (Date.now() - tickerEpoch) / 1000;
+  const travelled = (elapsedSeconds * TICKER_PX_PER_SECOND) % totalDistance;
+  track.style.transform = `translateX(${containerWidth - travelled}px)`;
+}
+setInterval(tickTicker, 50);
+
+let next = fixtures[0];
+
+
+function buildHero(f){
+  if(!f){
+    document.getElementById('heroCard').innerHTML = `
+      <div class="side home"><div class="tag">&nbsp;</div><div class="name">No fixture data yet</div></div>
+      <div class="mid"><div class="comp">Waiting for live data</div></div>
+      <div class="side away"><div class="tag">&nbsp;</div><div class="name">&nbsp;</div></div>
+      <div class="venue">&nbsp;</div>
+    `;
+    return;
+  }
+  const d = new Date(f.date);
+  const nowTick = new Date();
+  const isToday = d.toDateString() === nowTick.toDateString();
+  const diffMs = d - nowTick;
+
+  let countdownHTML;
+  if (diffMs <= 0){
+    countdownHTML = `<div class="countdown"><div><div class="n">KO</div><div class="l">KICKED OFF</div></div></div>`;
+  } else {
+    const days = Math.floor(diffMs/(1000*60*60*24));
+    const hours = Math.floor((diffMs/(1000*60*60))%24);
+    const mins = Math.floor((diffMs/(1000*60))%60);
+    const secs = Math.floor((diffMs/1000)%60);
+    if (days > 0){
+      countdownHTML = `<div class="countdown">
+        <div><div class="n">${days}</div><div class="l">DAYS</div></div>
+        <div><div class="n">${hours}</div><div class="l">HRS</div></div>
+        <div><div class="n">${mins}</div><div class="l">MIN</div></div>
+      </div>`;
+    } else {
+      countdownHTML = `<div class="countdown">
+        <div><div class="n">${String(hours).padStart(2,'0')}</div><div class="l">HRS</div></div>
+        <div><div class="n">${String(mins).padStart(2,'0')}</div><div class="l">MIN</div></div>
+        <div><div class="n">${String(secs).padStart(2,'0')}</div><div class="l">SEC</div></div>
+      </div>`;
+    }
+  }
+
+  const homeTeam = f.home ? CLUB : f.opp;
+  const awayTeam = f.home ? f.opp : CLUB;
+
+  document.getElementById('heroCard').innerHTML = `
+    <div class="side home">
+      <div class="tag">Home</div>
+      <div class="name">${homeTeam}</div>
+    </div>
+    <div class="mid">
+      <div class="comp">${f.comp}</div>
+      ${countdownHTML}
+      <div class="kickoff">${fmtDayShort(d)} · ${fmtTime(d)}</div>
+    </div>
+    <div class="side away">
+      <div class="tag">Away</div>
+      <div class="name">${awayTeam}</div>
+    </div>
+    <div class="venue">${f.venue}${f.weather ? ` &middot; ${weatherText(f.weather)}` : ''}</div>
+  `;
+
+  // Shrink a name's font instead of ever breaking a word mid-letter.
+  document.querySelectorAll('#heroCard .name').forEach(el=>{
+    let size = parseFloat(getComputedStyle(el).fontSize);
+    const min = 11;
+    let guard = 0;
+    while (el.scrollWidth > el.clientWidth + 1 && size > min && guard < 30){
+      size -= 1;
+      el.style.fontSize = size + 'px';
+      guard++;
+    }
+  });
+}
+function scorerItemHTML(s){
+  const bits = [];
+  if(s.minute) bits.push(`${s.minute}'`);
+  const methodText = s.method || s.note;
+  if(methodText) bits.push(methodText);
+  if(s.assist) bits.push(`assist ${s.assist}`);
+  const detail = bits.length ? ` — <span class="mth">${bits.join(', ')}</span>` : '';
+  return `<div class="lr-scorer-item"><span class="nm">${s.name}</span>${detail}</div>`;
+}
+
+function buildLastResult(r){
+  const hasScorers = (r.homeScorers && r.homeScorers.length) || (r.awayScorers && r.awayScorers.length);
+  const scorersHTML = hasScorers ? `
+    <div class="lr-scorers-grid">
+      <div class="lr-scorer-col home">${(r.homeScorers||[]).map(scorerItemHTML).join('')}</div>
+      <div class="lr-scorer-col away">${(r.awayScorers||[]).map(scorerItemHTML).join('')}</div>
+    </div>
+  ` : '';
+  const statsHTML = r.stats ? `
+    <div class="lr-stats">
+      <div class="lr-statshead">
+        <div class="lr-mono home">${r.homeMono || 'WHU'}</div>
+        <div class="lr-statstitle">Team Stats</div>
+        <div class="lr-mono away">${r.awayMono || 'OPP'}</div>
+      </div>
+      ${r.stats.map(s=>{
+        const suf = s.suffix || "";
+        const homeLeads = s.home > s.away;
+        const awayLeads = s.away > s.home;
+        const homeVal = (s.highlight && homeLeads)
+          ? `<span class="lr-val badge home">${s.home}${suf}</span>`
+          : `<span class="lr-val">${s.home}${suf}</span>`;
+        const awayVal = (s.highlight && awayLeads)
+          ? `<span class="lr-val badge away">${s.away}${suf}</span>`
+          : `<span class="lr-val">${s.away}${suf}</span>`;
+        return `
+        <div class="lr-stat-row">
+          ${homeVal}
+          <div class="lr-lbl">${s.label}</div>
+          ${awayVal}
+        </div>
+      `;}).join('')}
+    </div>
+  ` : '';
+
+  document.getElementById('lastResultCard').innerHTML = `
+    <div class="lr-label${r.isLive ? ' live' : ''}">${r.isLive ? '<span class="dot"></span>' : ''}${r.label}</div>
+    <div class="lr-score">
+      <div class="lr-team home">${r.home}</div>
+      <div class="lr-fs">${r.homeScore}&ndash;${r.awayScore}</div>
+      <div class="lr-team away">${r.away}</div>
+    </div>
+    ${scorersHTML}
+    ${statsHTML}
+  `;
+}
+
+// ---- FIXTURE ROWS (used in both dashboard mini-list and full fixtures view) ----
+function fxRowHTML(f){
+  const d = new Date(f.date);
+  const today = new Date();
+  const isToday = d.toDateString() === today.toDateString();
+  const vsLabel = `vs ${f.opp}`;
+  const homeIcon = f.home
+    ? `<svg class="fx-home-ico" viewBox="0 0 24 24" aria-label="Home game"><path d="M12 3 2 12h3v9h6v-6h2v6h6v-9h3z"/></svg>`
+    : '';
+  const played = f.status === 'FINISHED' && f.whuScore != null;
+  const derbyBadge = isDerbyOpponent(f.opp) ? `<span class="fx-derby">DERBY</span>` : '';
+  const rightBit = played
+    ? `<div class="fx-comp">${f.whuScore}&ndash;${f.oppScore}</div>`
+    : `<div class="fx-comp">${derbyBadge}${f.comp}</div>`;
+  return `
+    <div class="fx-row ${isToday ? 'today' : ''}">
+      <div class="fx-chip ${shapeFor(f.type)}"></div>
+      <div class="fx-date"><span class="day">${d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'})}</span>${fmtTime(d)}</div>
+      <div class="fx-match">${vsLabel}${homeIcon}<span class="op">${f.venue}</span></div>
+      ${rightBit}
+    </div>
+  `;
+}
+
+function zoneClass(i){
+  if(i < 2) return 'zone-auto';
+  if(i < 8) return 'zone-playoff';
+  if(i >= standings.length - 3) return 'zone-relegation';
+  return 'zone-none';
+}
+
+function buildLiveHeader(r){
+  const badge = r.isLive
+    ? `<div class="lh-badge"><span class="dot"></span>LIVE${r.elapsed!=null ? ' '+r.elapsed+"&#39;" : ''}</div>`
+    : `<div class="lh-badge" style="background:var(--ink);"><span class="dot" style="animation:none;"></span>FULL TIME</div>`;
+  document.getElementById('liveHeaderCard').innerHTML = `
+    <div class="lh-side home"><div class="lh-tag">${r.comp || ''}</div><div class="lh-name">${r.home}</div></div>
+    <div class="lh-mid">
+      ${badge}
+      <div class="lh-score">${r.homeScore}&ndash;${r.awayScore}</div>
+      <div class="lh-meta">${r.venue || ''}${r.weather ? ` &middot; ${weatherText(r.weather)}` : ''}</div>
+    </div>
+    <div class="lh-side away"><div class="lh-tag">&nbsp;</div><div class="lh-name">${r.away}</div></div>
+  `;
+}
+
+function buildLiveStats(stats){
+  const el = document.getElementById('liveStatsCard');
+  if(!stats || !stats.length){
+    el.innerHTML = `<div class="ls-empty">Stats not available yet for this match.</div>`;
+    return;
+  }
+  el.innerHTML = stats.map(s=>{
+    const suf = s.suffix || "";
+    const homeLeads = s.home > s.away;
+    const awayLeads = s.away > s.home;
+    const homeVal = (s.highlight && homeLeads) ? `<span class="ls-val badge home">${s.home}${suf}</span>` : `<span class="ls-val">${s.home}${suf}</span>`;
+    const awayVal = (s.highlight && awayLeads) ? `<span class="ls-val badge away">${s.away}${suf}</span>` : `<span class="ls-val">${s.away}${suf}</span>`;
+    return `<div class="ls-row">${homeVal}<div class="ls-lbl">${s.label}</div>${awayVal}</div>`;
+  }).join('');
+}
+
+// Turns API-Football's grid coordinates ("row:col", row 1 = goalkeeper end)
+// into an x/y position on a wide landscape pitch — home team attacks
+// rightward from the left edge, away team attacks leftward from the right
+// edge, meeting at the halfway line. Fully data-driven (no hardcoded
+// formations), so it adapts to whatever shape either team actually lines
+// up in. This hasn't been tested against real lineup data (best-effort,
+// same caveat as the rest of the API-Football/Wikipedia pieces).
+function buildPitchSVG(lineups){
+  const wrap = document.getElementById('pitchWrap');
+  if(!lineups || !lineups.home || !lineups.away || !(lineups.home.startXI||[]).length || !(lineups.away.startXI||[]).length){
+    wrap.innerHTML = `<div class="pitch-empty">Line-ups not available yet — they usually appear 20-40 minutes before kick-off, and aren't guaranteed for every competition.</div>`;
+    return;
+  }
+
+  const W = 800, H = 520, MID = W/2, MARGIN = 50;
+
+  // Fixed depth per canonical position, independent of how many distinct
+  // `grid` rows the vendor happened to assign for a given formation —
+  // grouping by raw grid row number caused home/away rows to represent
+  // different real zones whenever the two teams' formations produced a
+  // different row count, so a 4-2-3-1 and a 3-5-2 wouldn't line up
+  // GK-vs-GK/DEF-vs-DEF/etc. Grouping by `pos` (G/D/M/F — confirmed
+  // consistent across every formation in the raw data) fixes that: the
+  // same zone always sits at the same depth for both teams, so the
+  // "matchup" reads cleanly regardless of formation shape. Defensive
+  // line pulled back (0.22 vs the previous 0.32) to open up more room
+  // in front of it for everyone else.
+  const ZONE_T = { G: 0, D: 0.28, F: 0.97 };
+  const MID_SINGLE_T = 0.72;   // one flat midfield band (e.g. 3-5-2's 5)
+  const MID_DEEP_T = 0.50;     // two-band split (e.g. 4-2-3-1's pivot pair)
+  const MID_ADV_T = 0.74;      // two-band split (e.g. 4-2-3-1's front three)
+  const BOX_HALF = 30; // half of the 60-wide goal box drawn below
+
+  // BSD's startXI only gives us `pos` (G/D/M/F) and a left-right column
+  // — no depth info for midfielders, so a 5-man "M" group from a
+  // 4-2-3-1 has no data telling us which 2 are the deep pair vs the
+  // advanced 3. Best-effort fix: read the actual formation count
+  // (e.g. "4-2-3-1" -> [4,2,3,1]) and split the M group into bands of
+  // that size, picking the most CENTRAL columns as the deeper band —
+  // double pivots are usually central, wide advanced players usually
+  // aren't. It's a heuristic, not real per-player role data.
+  function parseFormationLayers(formationStr){
+    if(!formationStr) return null;
+    const nums = formationStr.split('-').map(Number).filter(n => Number.isFinite(n) && n > 0);
+    return nums.length >= 2 ? nums : null;
+  }
+  function splitByCentrality(players, deepCount){
+    const center = (players.length + 1) / 2;
+    const ranked = players.slice().sort((a,b) =>
+      Math.abs(a.col - center) - Math.abs(b.col - center) || a.col - b.col
+    );
+    const deepSet = new Set(ranked.slice(0, deepCount));
+    return [players.filter(p => deepSet.has(p)), players.filter(p => !deepSet.has(p))];
+  }
+
+  function placeTeam(team, side){
+    const groups = {};
+    (team.startXI||[]).forEach(p=>{
+      const zone = ['G','D','M','F'].includes(p.pos) ? p.pos : 'M';
+      const col = Number((p.grid||"1:1").split(':')[1]) || 1;
+      (groups[zone] = groups[zone] || []).push({ ...p, col });
+    });
+
+    const dots = [];
+    const xFor = t => side==='home' ? MARGIN + t*(MID-80-MARGIN) : (W-MARGIN) - t*(MID-80-MARGIN);
+    const placeRow = (players, t) => {
+      const n = players.length;
+      if(!n) return;
+      const x = xFor(t);
+      players.sort((a,b)=>a.col-b.col).forEach((p,i)=>{
+        dots.push({ ...p, x, y: 50 + (i+0.5) * ((H-100)/n) });
+      });
+    };
+
+    if(groups.G?.length){
+      const x = side==='home' ? (4 + BOX_HALF) : (W - 4 - BOX_HALF);
+      dots.push({ ...groups.G[0], x, y: H/2 });
+    }
+    if(groups.D?.length) placeRow(groups.D, ZONE_T.D);
+
+    const mids = groups.M || [];
+    const layers = parseFormationLayers(team.formation);
+    const midLayerCounts = (layers && layers.length > 2) ? layers.slice(1, -1) : null;
+    if(midLayerCounts && midLayerCounts.length === 2 && midLayerCounts[0] + midLayerCounts[1] === mids.length){
+      const [deep, adv] = splitByCentrality(mids, midLayerCounts[0]);
+      placeRow(deep, MID_DEEP_T);
+      placeRow(adv, MID_ADV_T);
+    } else if(mids.length){
+      placeRow(mids, MID_SINGLE_T);
+    }
+
+    if(groups.F?.length) placeRow(groups.F, ZONE_T.F);
+    return dots;
+  }
+
+  const dotSVG = (p, color) => `
+    <g>
+      <circle cx="${p.x}" cy="${p.y}" r="17" fill="${color}" stroke="var(--ink)" stroke-width="2.5"/>
+      <text x="${p.x}" y="${p.y+5}" text-anchor="middle" font-size="13" font-weight="900" fill="var(--cream)">${p.number ?? ''}</text>
+      <text x="${p.x}" y="${p.y+32}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">${(p.name||'').split(' ').pop()}</text>
+    </g>`;
+
+  const homeDots = placeTeam(lineups.home, 'home');
+  const awayDots = placeTeam(lineups.away, 'away');
+
+  const pressingText = cp => (cp && cp.pressingIntensity != null) ? `Pressing ${Math.round(cp.pressingIntensity * 100)}%` : '';
+
+  wrap.innerHTML = `
+    <svg viewBox="0 0 ${W} ${H+68}" xmlns="http://www.w3.org/2000/svg">
+      <rect x="4" y="4" width="${W-8}" height="${H-8}" fill="var(--cream)" stroke="var(--ink)" stroke-width="4"/>
+      <line x1="${MID}" y1="4" x2="${MID}" y2="${H-4}" stroke="var(--ink)" stroke-width="2"/>
+      <circle cx="${MID}" cy="${H/2}" r="55" fill="none" stroke="var(--ink)" stroke-width="2"/>
+      <rect x="4" y="${H/2-90}" width="60" height="180" fill="none" stroke="var(--ink)" stroke-width="2"/>
+      <rect x="${W-64}" y="${H/2-90}" width="60" height="180" fill="none" stroke="var(--ink)" stroke-width="2"/>
+      ${homeDots.map(p=>dotSVG(p,'var(--red)')).join('')}
+      ${awayDots.map(p=>dotSVG(p,'var(--blue)')).join('')}
+      <text x="${MID/2}" y="${H+30}" text-anchor="middle" font-size="15" font-weight="900" fill="var(--red)">${lineups.home.formation||''}${lineups.home.coach ? '  ·  '+lineups.home.coach : ''}</text>
+      <text x="${MID + MID/2}" y="${H+30}" text-anchor="middle" font-size="15" font-weight="900" fill="var(--blue)">${lineups.away.formation||''}${lineups.away.coach ? '  ·  '+lineups.away.coach : ''}</text>
+      <text x="${MID/2}" y="${H+50}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">${pressingText(lineups.home.coachProfile)}</text>
+      <text x="${MID + MID/2}" y="${H+50}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">${pressingText(lineups.away.coachProfile)}</text>
+    </svg>
+    ${buildSubsHTML(lineups)}
+  `;
+}
+
+// Subs list: plain HTML rather than SVG text, sits below the pitch
+// diagram as its own compact block — easier to read/wrap than trying to
+// lay out 7-9 names per side inside the SVG viewport.
+function buildSubsHTML(lineups){
+  const side = (list, colorClass) => (list && list.length)
+    ? list.map(p => `<span class="sub-chip ${colorClass}">${p.number ?? ''} ${(p.name||'').split(' ').pop()}</span>`).join('')
+    : `<span class="sub-empty">No substitutes listed</span>`;
+  return `
+    <div class="pitch-subs">
+      <div class="pitch-subs-col">${side(lineups.home.subs, 'home')}</div>
+      <div class="pitch-subs-col">${side(lineups.away.subs, 'away')}</div>
+    </div>
+  `;
+}
+
+// Form/H2H come from the same BSD source as stats/lineups — same
+// caveats apply (may be null/absent). form.home/away and headToHead
+// already follow the actual fixture's home/away sides, matching how
+// lineups.home/away work — no swap needed here either. formString reads
+// left-to-right as returned by BSD ("WLLLW" style, most recent last per
+// their docs).
+function buildFormH2H(r){
+  const el = document.getElementById('formH2hCard');
+  if(!r.form && !r.headToHead && !(r.funFacts && r.funFacts.length)){ el.style.display = 'none'; el.innerHTML = ''; return; }
+  el.style.display = '';
+
+  const dotsHTML = formString => {
+    if(!formString) return `<span style="font-size:1vh; color:#8a8478; font-style:italic;">No recent form</span>`;
+    return formString.split('').map(c=>{
+      const cls = c === 'W' ? 'w' : (c === 'D' ? 'd' : 'l');
+      return `<span class="fh-dot ${cls}">${c}</span>`;
+    }).join('');
+  };
+
+  const formHTML = r.form ? `
+    <div class="fh-row">
+      <div class="fh-team">${r.home}</div>
+      <div class="fh-dots">${dotsHTML(r.form.home?.formString)}</div>
+    </div>
+    <div class="fh-row">
+      <div class="fh-team away">${r.away}</div>
+      <div class="fh-dots">${dotsHTML(r.form.away?.formString)}</div>
+    </div>
+  ` : '';
+
+  const h = r.headToHead;
+  const total = h ? (h.totalMatches ?? ((h.homeWins||0) + (h.draws||0) + (h.awayWins||0))) : 0;
+  const h2hHTML = h ? `
+    <div class="fh-h2h">Last ${total} meetings &middot; <b>${r.home} ${h.homeWins}W</b> &middot; ${h.draws}D &middot; <b>${r.away} ${h.awayWins}W</b></div>
+  ` : '';
+
+  const factsHTML = (r.funFacts && r.funFacts.length) ? `
+    <div class="fh-facts">${r.funFacts.map(f=>`<div class="fh-fact-item"><span class="fh-sq"></span><span>${f}</span></div>`).join('')}</div>
+  ` : '';
+
+  el.innerHTML = formHTML + h2hHTML + factsHTML;
+}
+
+// Shot map: BSD only carries real pitch coordinates for GOALS (via the
+// /v2/events/{id}/incidents/ feed, exposed here as r.incidents — see the
+// big comment on normalizeBsdIncidents in worker.js). Confirmed there's
+// no "every shot including misses" endpoint on this tier (tried /shots/,
+// /goals/, /cards/, /timeline/, /match-events/, and a query-filter
+// variant — all 404), so this honestly plots goals only. BSD's
+// coordinate frame is absolute per-match, not team-relative: home goals
+// cluster at high x (the away side's goal), away goals at low x —
+// plotted directly, no mirroring needed.
+const footballSVG = (cx, cy, r) => {
+  const pentAngle = i => -Math.PI / 2 + i * (2 * Math.PI / 5);
+  const pentPt = (i, radius) => {
+    const a = pentAngle(i);
+    return { x: cx + radius * Math.cos(a), y: cy + radius * Math.sin(a) };
+  };
+  const innerPent = [...Array(5)].map((_, i) => pentPt(i, r * 0.42));
+  const pentPoints = innerPent.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  // Spokes from each pentagon vertex out to the rim, with a small dark
+  // patch capping each one — reads as the surrounding hexagon panels of
+  // a classic black-and-white ball, without drawing full tessellation.
+  const spokes = innerPent.map((p, i) => {
+    const rim = pentPt(i, r * 0.92);
+    const capA = pentPt(i, r * 0.98);
+    const perpA = pentAngle(i) + 0.34, perpB = pentAngle(i) - 0.34;
+    const capL = { x: cx + r * 0.72 * Math.cos(perpA), y: cy + r * 0.72 * Math.sin(perpA) };
+    const capR = { x: cx + r * 0.72 * Math.cos(perpB), y: cy + r * 0.72 * Math.sin(perpB) };
+    return `
+      <line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${rim.x.toFixed(1)}" y2="${rim.y.toFixed(1)}" stroke="var(--ink)" stroke-width="1.6"/>
+      <polygon points="${rim.x.toFixed(1)},${rim.y.toFixed(1)} ${capL.x.toFixed(1)},${capL.y.toFixed(1)} ${capA.x.toFixed(1)},${capA.y.toFixed(1)} ${capR.x.toFixed(1)},${capR.y.toFixed(1)}" fill="var(--ink)"/>
+    `;
+  }).join('');
+  return `
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffffff" stroke="var(--ink)" stroke-width="2"/>
+    ${spokes}
+    <polygon points="${pentPoints}" fill="var(--ink)"/>
+  `;
+};
+
+function buildShotMap(r){
+  const wrap = document.getElementById('shotMapWrap');
+  const goals = (r.incidents || []).filter(i => i.type === 'goal' && i.shotPos);
+
+  if(!goals.length){
+    const msg = (r.incidents && r.incidents.length)
+      ? 'No goals with shot location data for this match.'
+      : "Shot-by-shot data isn't available from the current data source yet.";
+    wrap.innerHTML = `<div class="shotmap-empty">${msg}</div>`;
+    return;
+  }
+
+  // Vertical pitch: original BSD x (0-100, pitch length) now runs
+  // top-to-bottom, y (0-100, pitch width) runs left-to-right. x=0 (top)
+  // is the away side's attacking end / home's own goal; x=100 (bottom)
+  // is where home's goals cluster. PITCH_TOP/PITCH_H reserve space above
+  // and below the rect itself for the away/home team-name labels.
+  // Sized up from the first pass — goals cluster tight against the goal
+  // line, and their labels were colliding with each other and with the
+  // pitch border when several landed close together.
+  const W = 560, PITCH_TOP = 34, PITCH_H = 900, LABEL_GAP = 120;
+  const H = PITCH_TOP + PITCH_H + LABEL_GAP;
+  const MX = 40;
+  const px = y => MX + (y / 100) * (W - 2 * MX);
+  const py = x => PITCH_TOP + (x / 100) * PITCH_H;
+  const boxW = 230, boxH = 82;
+
+  // Goals scored close together (in a crowded goalmouth, common near
+  // either box) get label text that would otherwise overlap. Cluster
+  // markers that are near each other and stack their labels instead.
+  const positioned = goals.map(g => ({ g, cx: px(g.shotPos.y), cy: py(g.shotPos.x) }));
+  positioned.sort((a,b)=> a.cy - b.cy || a.cx - b.cx);
+  let clusterOffset = 0;
+  positioned.forEach((m, i) => {
+    const prev = positioned[i-1];
+    const closeToPrev = prev && Math.abs(m.cy - prev.cy) < 55 && Math.abs(m.cx - prev.cx) < 130;
+    clusterOffset = closeToPrev ? clusterOffset + 20 : 0;
+    m.labelY = m.cy + 32 + clusterOffset;
+  });
+
+  const markers = positioned.map(({ g, cx, cy, labelY }) => {
+    const ringColor = g.isHome ? 'var(--red)' : 'var(--blue)';
+    const label = `${g.player || 'Unknown'}${g.minute != null ? ` ${g.minute}\u2019` : ''}`;
+    return `
+      <g>
+        <circle cx="${cx}" cy="${cy}" r="17" fill="none" stroke="${ringColor}" stroke-width="3"/>
+        ${footballSVG(cx, cy, 13)}
+        <text x="${cx}" y="${labelY}" text-anchor="middle" font-size="13" font-weight="800" fill="var(--ink)">${label}</text>
+      </g>`;
+  }).join('');
+
+  wrap.innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+      <text x="${W/2}" y="20" text-anchor="middle" font-size="16" font-weight="900" fill="var(--blue)">${r.away}</text>
+      <rect x="4" y="${PITCH_TOP-4}" width="${W-8}" height="${PITCH_H}" fill="var(--cream)" stroke="var(--ink)" stroke-width="4"/>
+      <line x1="4" y1="${PITCH_TOP+PITCH_H/2-4}" x2="${W-4}" y2="${PITCH_TOP+PITCH_H/2-4}" stroke="var(--ink)" stroke-width="2"/>
+      <circle cx="${W/2}" cy="${PITCH_TOP+PITCH_H/2-4}" r="60" fill="none" stroke="var(--ink)" stroke-width="2"/>
+      <rect x="${W/2-boxW/2}" y="${PITCH_TOP-4}" width="${boxW}" height="${boxH}" fill="none" stroke="var(--ink)" stroke-width="2"/>
+      <rect x="${W/2-boxW/2}" y="${PITCH_TOP-4+PITCH_H-boxH}" width="${boxW}" height="${boxH}" fill="none" stroke="var(--ink)" stroke-width="2"/>
+      ${markers}
+      <text x="${W/2}" y="${PITCH_TOP+PITCH_H+90}" text-anchor="middle" font-size="16" font-weight="900" fill="var(--red)">${r.home}</text>
+    </svg>
+    <div class="shotmap-note">Goals only — full shot-by-shot data (misses/saves/blocks) isn't available from the current data source.</div>
+  `;
+}
+
+function buildLiveView(r){
+  buildLiveHeader(r);
+  buildLiveStats(r.stats);
+  buildPitchSVG(r.lineups);
+  buildFormH2H(r);
+  buildShotMap(r);
+}
+
+function renderAll(){
+  next = fixtures.find(f => new Date(f.date).getTime() > Date.now() - 2*60*60*1000) || fixtures[fixtures.length-1];
+  buildHero(next);
+
+  const track = document.getElementById('tickerTrack');
+  track.innerHTML = fixtures.map(f=>{
+    const d = new Date(f.date);
+    const vs = f.home ? `WHU v ${f.opp}` : `${f.opp} v WHU`;
+    return `<span class="txt">${fmtDayShort(d).toUpperCase()} ${fmtTime(d)} — ${vs.toUpperCase()}</span><span class="chip ${shapeFor(f.type)}"></span>`;
+  }).join('');
+
+  const lastResult = computeLastResult(fixtures, previousSeasonFinal);
+  buildLastResult(lastResult);
+
+  // Live tab: always present. Shows the live match while one's happening
+  // (and always takes over the display when it starts), otherwise shows
+  // whatever the automated pipeline found as the most recent finished
+  // result — could be a friendly, a cup tie, or a league game, entirely
+  // dependent on what football-data.org/Wikipedia have picked up so far.
+  document.getElementById('liveTabDot').style.display = lastResult.isLive ? '' : 'none';
+  document.getElementById('liveTabLabel').textContent = lastResult.isLive ? 'Live' : 'Previous Game';
+  document.getElementById('liveTabBtn').classList.toggle('is-live', lastResult.isLive);
+  buildLiveView(lastResult);
+  updateLiveHoldState(lastResult.isLive);
+  if(lastResult.isLive) setView('live');
+
+  // BSD writes its own pre-composed facts (funFacts) per match — genuine
+  // editorial content ("Jarrod Bowen is West Ham's top scorer with 8
+  // goals"), better than anything derivable from the raw numbers. Prefer
+  // those when the Worker has them (only populated for today's fixture,
+  // per normalizeBsdExtras in worker.js), falling back to the computed
+  // facts otherwise, and a neutral line if neither is available yet.
+  const facts = (next && next.funFacts && next.funFacts.length) ? next.funFacts : computeMatchFacts(next);
+  document.getElementById('notesCard').innerHTML = facts.length
+    ? facts.map(n=>`<div class="note-item"><span class="sq"></span><span>${n}</span></div>`).join('')
+    : `<div class="note-item"><span class="sq"></span><span>Facts will appear here once matches have been played this season.</span></div>`;
+
+  const preseason = fixtures.filter(f=>f.type==='friendly');
+  const season = fixtures.filter(f=>f.type!=='friendly');
+  const fxListHTML =
+    preseason.map(fxRowHTML).join('') +
+    `<div class="fx-row divider"><span>Championship &amp; Cups</span></div>` +
+    season.map(fxRowHTML).join('');
+  document.getElementById('fxWrapFull').innerHTML = fxListHTML;
+
+  // Dashboard mini-list only ever shows the next 7 unplayed fixtures —
+  // the full list (including past friendlies/the divider) lives on the
+  // dedicated Fixtures tab instead.
+  const upcoming = fixtures
+    .filter(f => new Date(f.date).getTime() > Date.now() - 2*60*60*1000)
+    .slice(0, 7);
+  document.getElementById('fxWrapMini').innerHTML = upcoming.map(fxRowHTML).join('');
+
+  const tableHTML = standings.map((s,i)=>`
+    <div class="tb-row ${s.name.includes('West Ham') ? 'whu':''}">
+      <div class="${zoneClass(i)}"></div>
+      <div class="tb-pos">${i+1}</div>
+      <div>${s.name}</div>
+      <div>${s.p}</div><div>${s.w}</div><div>${s.d}</div><div>${s.l}</div><div>${s.gd}</div><div>${s.pts}</div>
+    </div>
+  `).join('');
+  document.getElementById('tableBodyMini').innerHTML = tableHTML;
+  document.getElementById('tableBodyFull').innerHTML = tableHTML;
+}
+
+renderAll();
+setInterval(()=>buildHero(next), 1000); // keeps the countdown ticking every second
+loadLiveData(); // upgrades everything above to live data once the Worker's configured
+
+</script>
+</body>
+</html>
